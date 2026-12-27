@@ -1,0 +1,21 @@
+node_modules/
+.next/
+out/
+dist/
+build/
+coverage/
+.vercel/
+supabase/.temp/
+# private environment files
+.env
+.env.*
+!.env.example
+# generated and temporary
+*.log
+*.tsbuildinfo
+next-env.d.ts
+*.zip
+.DS_Store
+# created by next dev
+AGENTS.md
+CLAUDE.md
