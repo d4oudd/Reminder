@@ -1,0 +1,9 @@
+@import "tailwindcss";
+html { font-size: 18px; }
+body { @apply bg-slate-50 text-slate-900; }
+input, select { @apply w-full min-h-14 rounded-xl border-2 border-slate-300 bg-white px-4; }
+button { @apply min-h-14 rounded-xl border-2 border-slate-300 bg-white px-5 font-semibold; }
+button.primary { @apply border-blue-700 bg-blue-700 text-white; }
+:focus-visible { @apply outline-4 outline-blue-500; }
+.card { @apply rounded-2xl border border-slate-200 bg-white p-5 shadow-sm; }
+select { @apply pr-8; }
