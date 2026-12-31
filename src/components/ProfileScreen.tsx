@@ -2,6 +2,7 @@
 import { ChangeEvent, FormEvent, useEffect, useRef, useState } from "react";
 import { defaultUsername, getProfiles, Profile, removeAvatar, saveProfile, uploadAvatar } from "@/lib/profiles";
 import { supabase } from "@/lib/supabase";
+import { homeUrl } from "@/lib/site";
 import { Avatar } from "./Avatar";
 
 async function squareJpeg(file: File) {
@@ -71,7 +72,7 @@ export function ProfileScreen({ id, email, grace, onChange, onLogOut }: Props) {
     setProfile({ ...profile!, username: name.trim() });
     onChange();
     if (next === email.toLowerCase()) return setMsg("Profile saved");
-    const { error } = await supabase.auth.updateUser({ email: next });
+    const { error } = await supabase.auth.updateUser({ email: next }, { emailRedirectTo: homeUrl() });
     setMsg(error ? error.message : "Check your email to confirm the new address.");
   }
 

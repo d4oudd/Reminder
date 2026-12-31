@@ -38,13 +38,13 @@ preview/              offline demo
 ```
 
 ## Install and run
-Needs Node.js 20.9 or newer.
+Needs Node.js 22.6 or newer (GitHub Actions uses 24).
 ```
 npm install
 cp .env.example .env.local
 npm run dev
 ```
-Open http://localhost:3000. Without Supabase settings the app only shows a setup message.
+Open http://localhost:3000/Reminder/. Without Supabase settings the app only shows a setup message.
 
 ## Environment variables (`.env.local`)
 | Name | Value |
@@ -71,6 +71,30 @@ npm test
 npm run lint
 npm run typecheck
 npm run build
-npm start
 ```
+The build writes a static site to `out/`. `npm start` does not work with a static export; use `npm run dev` locally.
+
 The Deno function in `supabase/functions` is not covered by these checks.
+
+## Deploy to GitHub Pages
+Live address: https://d4oudd.github.io/Reminder/
+
+`.github/workflows/deploy.yml` checks, builds and publishes `out/` on every push to `reminder-app`.
+
+### One-time setup
+1. **Variables.** In Settings, Secrets and variables, Actions, open the **Variables** tab and add these *repository* variables:
+   - `NEXT_PUBLIC_SUPABASE_URL`
+   - `NEXT_PUBLIC_SUPABASE_ANON_KEY` (publishable or anon key only)
+2. **Pages.** In Settings, Pages, set Source to **GitHub Actions**. This replaces anything published from a branch.
+3. **Allow the branch.** In Settings, Environments, `github-pages`, under Deployment branches and tags, add `reminder-app`. By default only the default branch may deploy.
+4. **Supabase.** In Authentication, URL Configuration, set Site URL to `https://d4oudd.github.io/Reminder/` and add the same address to Redirect URLs. Add `http://localhost:3000/Reminder/` too for local development.
+
+### Manual deployment
+GitHub shows the **Run workflow** button only when the workflow file also exists on the default branch (`main`). Add the same `deploy.yml` there, then open Actions, Deploy to GitHub Pages, Run workflow, and choose `reminder-app`. Runs from other branches are skipped. Without that copy, you can re-run an earlier run or push a commit.
+
+### Limits of GitHub Pages
+- Static files only: no API routes, server actions, middleware or server rendering. The app uses none. Server work belongs in Supabase (database rules, functions, Edge Functions).
+- The Supabase URL and publishable key are visible in the published JavaScript. That is expected: Row Level Security protects the data. Never put a secret or service role key in these variables.
+- Custom HTTP headers (for example Content Security Policy headers) cannot be set.
+- All sites under `d4oudd.github.io` share one browser origin, so scripts on your other Pages sites could read the saved sign-in session. Publish only code you trust there.
+- After changing a variable, run the workflow again. Values are fixed at build time.

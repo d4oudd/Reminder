@@ -9,6 +9,7 @@ import { ProfileScreen } from "@/components/ProfileScreen";
 import { Avatar } from "@/components/Avatar";
 import { defaultUsername, getProfiles, Profile, saveProfile } from "@/lib/profiles";
 import { DoseEvent, Med, daysLeft, doses } from "@/lib/domain";
+import { homeUrl } from "@/lib/site";
 
 
 export default function Page() {
@@ -65,7 +66,10 @@ export default function Page() {
     e.preventDefault();
     const signup = (e.nativeEvent as SubmitEvent).submitter?.getAttribute("value") === "signup";
     const f = new FormData(e.currentTarget);
-    const { error } = await supabase.auth[signup ? "signUp" : "signInWithPassword"]({ email: String(f.get("email")), password: String(f.get("password")) });
+    const login = { email: String(f.get("email")), password: String(f.get("password")) };
+    const { error } = signup
+      ? await supabase.auth.signUp({ ...login, options: { emailRedirectTo: homeUrl() } })
+      : await supabase.auth.signInWithPassword(login);
     setMsg(error ? error.message : signup ? "Check your email to confirm your account." : "");
   }
 
