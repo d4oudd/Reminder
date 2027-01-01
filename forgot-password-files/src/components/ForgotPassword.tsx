@@ -11,7 +11,7 @@ export function ForgotPassword({ onBack }: { onBack: () => void }) {
     e.preventDefault();
     const email = String(new FormData(e.currentTarget).get("email")).trim();
     setBusy(true); setSent(false); setError("");
-    const { error } = await supabase.auth.resetPasswordForEmail(email, { redirectTo: `${window.location.origin}/reset-password` });
+    const { error } = await supabase.auth.resetPasswordForEmail(email, { redirectTo: `${window.location.origin}${process.env.NEXT_PUBLIC_BASE_PATH || ""}/reset-password` });
     setBusy(false);
     if (!error) return setSent(true);
     setError(error.status === 429 ? "Too many requests. Wait a few minutes, then try again." : `Could not send the reset link. ${error.message}`);

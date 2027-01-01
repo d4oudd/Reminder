@@ -1,4 +1,5 @@
 // Family and notification service. Permissions are enforced in the database, not here.
+import { getProfiles } from "./profiles";
 import { supabase } from "./supabase";
 
 export const PERMISSIONS = [["names", "Medication names"], ["schedule", "Medication schedules"], ["status", "Dose confirmation status"], ["history", "Medication history"], ["stock", "Remaining stock"]] as const;
@@ -14,6 +15,25 @@ export function togglePermission(set: Set<Permission>, key: Permission) {
   if (next.has("status") || next.has("history")) next.add("schedule");
   return next;
 }
+
+export type Request = { id: string; sender_id: string; recipient_id: string };
+
+/** Everything the Family screen shows. Row Level Security limits each query to the signed-in user. */
+export async function loadFamily(me: string) {
+  const [c, r] = await Promise.all([
+    supabase.from("family_connections").select("*"),
+    supabase.from("family_requests").select("id, sender_id, recipient_id").eq("status", "pending").order("created_at"),
+  ]);
+  if (c.error || r.error) throw new Error("Could not load your family.");
+  const links = c.data as Connection[];
+  const requests = r.data as Request[];
+  const members = [...new Set(links.map((x) => (x.owner_id === me ? x.viewer_id : x.owner_id)))];
+  const incoming = requests.filter((x) => x.recipient_id === me);
+  const sent = requests.filter((x) => x.sender_id === me);
+  const people = await getProfiles([...new Set([...members, ...incoming.map((x) => x.sender_id), ...sent.map((x) => x.recipient_id)])]);
+  return { links, members, incoming, sent, people };
+}
+export type Family = Awaited<ReturnType<typeof loadFamily>>;
 
 export function watchNotifications(userId: string, changed: () => void) {
   const first = setTimeout(changed, 0);

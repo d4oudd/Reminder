@@ -44,9 +44,11 @@ export default function Page() {
   useEffect(() => {
     const { data } = supabase.auth.onAuthStateChange((event, s) => {
       // A recovery link that landed here, or an unfinished reset: go and finish it.
-      if (s && inRecovery(s.user.id)) return window.location.replace("/reset-password");
+      if (s && inRecovery(s.user.id)) return window.location.replace(`${process.env.NEXT_PUBLIC_BASE_PATH || ""}/reset-password`);
       if (event === "INITIAL_SESSION" && !s && linkError) setMsg("That email link is invalid or has expired. Request a new one.");
-      setSession(s); if (!s) { setMeds([]); setEvents([]); }
+      setSession(s);
+      // Nothing from one account may stay on screen for the next one.
+      if (!s) { setMeds([]); setEvents([]); setProfile(undefined); setUnread(0); setEdit(null); setTab("Medicines"); if (event === "SIGNED_OUT") setMsg(""); }
     });
     return () => data.subscription.unsubscribe();
   }, []);
@@ -72,7 +74,11 @@ export default function Page() {
     e.preventDefault();
     const signup = (e.nativeEvent as SubmitEvent).submitter?.getAttribute("value") === "signup";
     const f = new FormData(e.currentTarget);
-    const { error } = await supabase.auth[signup ? "signUp" : "signInWithPassword"]({ email: String(f.get("email")), password: String(f.get("password")) });
+    const credentials = { email: String(f.get("email")), password: String(f.get("password")) };
+    // The confirmation link must return to this app, including the GitHub Pages sub-path.
+    const { error } = signup
+      ? await supabase.auth.signUp({ ...credentials, options: { emailRedirectTo: window.location.origin + window.location.pathname } })
+      : await supabase.auth.signInWithPassword(credentials);
     setMsg(error ? error.message : signup ? "Check your email to confirm your account." : "");
   }
 

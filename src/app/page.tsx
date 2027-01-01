@@ -41,7 +41,10 @@ export default function Page() {
   }, [person]);
 
   useEffect(() => {
-    const { data } = supabase.auth.onAuthStateChange((_, s) => { setSession(s); if (!s) { setMeds([]); setEvents([]); } });
+    const { data } = supabase.auth.onAuthStateChange((_, s) => { setSession(s);
+      // Nothing from one account may stay on screen for the next one.
+      if (!s) { setMeds([]); setEvents([]); setProfile(undefined); setUnread(0); setEdit(null); setMsg(""); setTab("Medicines"); }
+    });
     return () => data.subscription.unsubscribe();
   }, []);
   useEffect(() => {

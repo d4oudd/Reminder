@@ -22,6 +22,7 @@ type Props = { id: string; email: string; grace: number; onChange: () => void; o
 export function ProfileScreen({ id, email, grace, onChange, onLogOut }: Props) {
   const [profile, setProfile] = useState<Profile | null>(null);
   const [name, setName] = useState("");
+  const [display, setDisplay] = useState("");
   const [msg, setMsg] = useState("");
   const input = useRef<HTMLInputElement>(null);
   const nameInput = useRef<HTMLInputElement>(null);
@@ -33,6 +34,7 @@ export function ProfileScreen({ id, email, grace, onChange, onLogOut }: Props) {
       const loaded = p ?? { id, username: defaultUsername(id), avatar_path: null };
       setProfile(loaded);
       setName(loaded.username);
+      setDisplay(loaded.display_name ?? "");
     }).catch((e) => active && setMsg(e.message));
     return () => { active = false; };
   }, [id, email]);
@@ -67,9 +69,11 @@ export function ProfileScreen({ id, email, grace, onChange, onLogOut }: Props) {
   async function savePersonal(e: FormEvent<HTMLFormElement>) {
     e.preventDefault();
     const next = String(new FormData(e.currentTarget).get("email")).trim().toLowerCase();
-    const failed = await saveProfile(id, name.trim(), profile!.avatar_path);
+    const shown = display.trim() || null;
+    const changed = shown !== (profile!.display_name ?? null);
+    const failed = await saveProfile(id, name.trim(), profile!.avatar_path, changed ? shown : undefined);
     if (failed) return setMsg(failed.message.includes("profiles_username") ? "That username is taken." : failed.message);
-    setProfile({ ...profile!, username: name.trim() });
+    setProfile({ ...profile!, username: name.trim(), display_name: shown });
     onChange();
     if (next === email.toLowerCase()) return setMsg("Profile saved");
     const { error } = await supabase.auth.updateUser({ email: next }, { emailRedirectTo: homeUrl() });
@@ -116,6 +120,7 @@ export function ProfileScreen({ id, email, grace, onChange, onLogOut }: Props) {
       <form onSubmit={savePersonal} className="card grid gap-4">
         <h2 className="text-xl font-bold">Personal Information</h2>
         <label>Username<input ref={nameInput} required minLength={3} maxLength={30} pattern="[A-Za-z0-9_.]+" title="Letters, numbers, dots and underscores" autoCapitalize="none" value={name} onChange={(e) => setName(e.target.value)} /></label>
+        <label>Display name (optional)<input maxLength={50} autoComplete="name" value={display} onChange={(e) => setDisplay(e.target.value)} /></label>
         <label>Email address<input key={email} name="email" type="email" required defaultValue={email} /></label>
         <p className="text-base text-slate-600">If you change your email, family members who share with you must add the new address.</p>
         <button className="primary sm:justify-self-end">Save changes</button>

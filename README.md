@@ -15,7 +15,7 @@ A medication reminder for people and the family members who help them.
 | Medications, several daily times, edit and delete | Yes | Yes |
 | Stock tracking, new box, low-stock warning | Yes | Yes |
 | Taken, Skip, Undo, Unconfirmed, history | Yes | Yes |
-| Family access | Username request, approval, per-item permissions | Sample profiles |
+| Family access | Username request, approval, per-item permissions | None (needs real accounts) |
 | Browser push notifications | Planned | On-screen reminders only |
 | Profile, picture, username, nicknames | Yes, not tested on hosted Supabase | Yes, saved in the browser |
 
@@ -55,8 +55,14 @@ Open http://localhost:3000/Reminder/. Without Supabase settings the app only sho
 Never commit `.env.local`, and never use the service role key in a `NEXT_PUBLIC_` variable.
 
 ## Supabase setup
-1. Create a project and run the files in `supabase/migrations` in order (001 to 005) in the SQL editor.
+1. Create a project and run the files in `supabase/migrations` in order (001 to 006) in the SQL editor. On a project that already has 001 to 005, run only 006.
 2. Keep "Confirm email" on.
+
+## Deploy to GitHub Pages
+1. Repository Settings, Pages: set Source to "GitHub Actions".
+2. Settings, Secrets and variables, Actions, Variables: add `NEXT_PUBLIC_SUPABASE_URL` and `NEXT_PUBLIC_SUPABASE_ANON_KEY`.
+3. In Supabase, Authentication, URL Configuration: set the Site URL to the Pages address and add it, and `http://localhost:3000/`, to Redirect URLs.
+4. Push to `main`.
 
 ## Family alerts
 In-app only. Browser push is planned for a later phase.

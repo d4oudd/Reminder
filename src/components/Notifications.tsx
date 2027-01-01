@@ -2,7 +2,7 @@
 import { DoseEvent, doses, Med } from "@/lib/domain";
 import { useCallback, useEffect, useState } from "react";
 import { Notice, Permission, togglePermission, watchNotifications } from "@/lib/family";
-import { getProfiles, Profile } from "@/lib/profiles";
+import { getProfiles, nameOf, Profile } from "@/lib/profiles";
 import { supabase } from "@/lib/supabase";
 import { Avatar } from "./Avatar";
 import { PermissionList } from "./PermissionList";
@@ -34,9 +34,8 @@ export function Notifications({ me }: { me: string }) {
 
   async function respond(id: string, accept: boolean) {
     const set = chosen[id] ?? new Set<Permission>();
-    if (accept && !set.size) return setMsg("Choose at least one thing to share, or decline.");
     const { error } = await supabase.rpc("respond_request", { p_id: id, p_accept: accept, p_names: set.has("names"), p_schedule: set.has("schedule"), p_status: set.has("status"), p_history: set.has("history"), p_stock: set.has("stock") });
-    setMsg(error ? error.message : accept ? "Request accepted" : "Request declined");
+    setMsg(error ? error.message : accept ? "Request accepted" : "Request rejected");
     load();
   }
 
@@ -47,15 +46,15 @@ export function Notifications({ me }: { me: string }) {
       <article key={n.id} className={`card grid gap-3 ${n.read_at ? "" : "border-blue-300! bg-blue-50!"}`}>
         <div className="flex gap-3">
           <Avatar name={who?.username ?? "R"} url={who?.avatarUrl} />
-          <div><p>{who && <b>{who.nickname ?? `@${who.username}`} </b>}{n.body}</p><p className="text-base text-slate-500">{new Date(n.created_at).toLocaleString()}</p></div>
+          <div><p>{who && <b>{nameOf(who)} </b>}{n.body}</p><p className="text-base text-slate-500">{new Date(n.created_at).toLocaleString()}</p></div>
         </div>
         {isRequest(n) && (
           <>
-            <p className="text-base text-slate-600">Purpose: family medication monitoring. Nothing is shared unless you accept. You can change or remove access at any time.</p>
+            <p className="text-base text-slate-600">Purpose: family medication monitoring. Nothing is shared unless you tick it and accept. You can change or remove access at any time.</p>
             <PermissionList value={chosen[n.request_id!] ?? new Set()} onToggle={(k) => setChosen((c) => ({ ...c, [n.request_id!]: togglePermission(c[n.request_id!] ?? new Set(), k) }))} />
             <div className="grid grid-cols-2 gap-3">
               <button className="primary" onClick={() => respond(n.request_id!, true)}>Accept</button>
-              <button onClick={() => respond(n.request_id!, false)}>Decline</button>
+              <button onClick={() => respond(n.request_id!, false)}>Reject</button>
             </div>
           </>
         )}

@@ -21,7 +21,7 @@ test("family requests, permissions and privacy", async () => {
   await db.exec(`insert into auth.users values('${A}'),('${B}'),('${C}'); set role authenticated;`);
   const as = (u) => db.exec(`set t.j='${JSON.stringify({ sub: u })}'`);
   const q = async (s) => (await db.query(s)).rows;
-  for (const [u, n] of [[A, "Amine"], [B, "Mohamed"], [C, "other"]]) { await as(u); await q(`insert into profiles(username) values('${n}')`); }
+  for (const [u, n] of [[A, "Amine"], [B, "Mohamed"], [C, "other"]]) { await as(u); await q(`update profiles set username='${n}' where id='${u}'`); }
   await assert.rejects(q(`update profiles set username='MOHAMED' where id='${C}'`), "usernames ignore case");
   await as(B); await q(`insert into medications(name,per_dose,stock,pills_per_box,times,timezone) values('Secret',1,9,30,'{08:00}','UTC')`);
 
@@ -48,10 +48,11 @@ test("family requests, permissions and privacy", async () => {
   let med = (await q(`select shared_data('${B}') d`))[0].d.meds[0];
   assert.deepEqual([med.name, med.stock, med.times], [null, null, ["08:00"]], "schedule only");
   assert.equal((await q("select * from medications")).length, 0, "no direct table access");
-  assert.equal((await q(`update family_connections set view_names=true returning *`)).length, 0, "viewer cannot widen access");
+  assert.equal((await q(`update family_connections set view_names=true where owner_id='${B}' returning *`)).length, 0, "viewer cannot widen access");
   assert.equal((await q("select * from notifications where type='accepted'")).length, 1);
   await as(B);
-  await assert.rejects(q(`select shared_data('${A}')`), "access is one way");
+  const reverse = (await q(`select shared_data('${A}') d`))[0].d;
+  assert.deepEqual([reverse.meds, reverse.events], [[], []], "accepting does not expose the requester's data");
   await q(`select end_connection('${A}')`);
   await as(A); await assert.rejects(q(`select shared_data('${B}')`), /access/);
 
@@ -66,4 +67,21 @@ test("family requests, permissions and privacy", async () => {
   assert.equal((await q("select 1 from notifications where type in ('request','accepted','declined')")).length, 4, "one per event");
   await assert.rejects(q("insert into notifications(user_id,actor_id,type,request_id,body) select user_id,actor_id,type,request_id,body from notifications where request_id is not null limit 1"), "no duplicates");
   assert.equal((await q("select 1 from pg_publication_tables where tablename='notifications'")).length, 1, "realtime enabled");
+
+  // 006: one relationship per pair, and only real accounts.
+  await db.exec("set role authenticated");
+  await as(A);
+  await assert.rejects(q(`select send_request('${A}')`), /yourself/);
+  await assert.rejects(q(`select send_request('${id("d")}')`), /does not exist/);
+  await q(`select send_request('${C}')`);
+  await as(C);
+  await assert.rejects(q(`select send_request('${A}')`), /already sent you/);
+  await assert.rejects(q(`insert into family_requests(sender_id,recipient_id) values('${C}','${B}')`), "no direct insert");
+  await assert.rejects(q(`insert into family_connections(owner_id,viewer_id) values('${B}','${C}')`), "no connecting without consent");
+  const third = (await q("select id from family_requests where status='pending'"))[0].id;
+  await q(`select respond_request('${third}',true)`);
+  await assert.rejects(q(`select send_request('${A}')`), /already connected/);
+  await as(A);
+  await assert.rejects(q(`select send_request('${C}')`), /already connected/);
+  assert.equal((await q("select * from family_connections")).length, 2, "both directions");
 });

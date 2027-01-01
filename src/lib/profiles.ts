@@ -1,7 +1,10 @@
 // Data access for profiles and private nicknames. No UI code, so other clients can reuse the same rules.
 import { supabase } from "./supabase";
 
-export type Profile = { id: string; username: string; avatar_path: string | null; avatarUrl?: string; nickname?: string };
+export type Profile = { id: string; username: string; display_name?: string | null; avatar_path: string | null; avatarUrl?: string; nickname?: string };
+
+/** What to call someone: my private nickname, else their display name, else their username. */
+export const nameOf = (p: Profile) => p.nickname ?? p.display_name ?? p.username;
 
 export async function getProfiles(ids: string[]): Promise<Profile[]> {
   if (!ids.length) return [];
@@ -21,8 +24,9 @@ export const withAvatar = async (x: Profile): Promise<Profile> => ({
 /** A neutral starting name that reveals nothing about the email address. */
 export const defaultUsername = (id: string) => `user_${id.replaceAll("-", "").slice(0, 12)}`;
 
-export const saveProfile = async (id: string, username: string, avatar_path: string | null) =>
-  (await supabase.from("profiles").upsert({ id, username, avatar_path })).error;
+/** The display name is only written when it is passed in. */
+export const saveProfile = async (id: string, username: string, avatar_path: string | null, display_name?: string | null) =>
+  (await supabase.from("profiles").upsert({ id, username, avatar_path, ...(display_name !== undefined && { display_name }) })).error;
 
 export const uploadAvatar = async (id: string, picture: Blob) => {
   const path = `${id}/avatar.jpg`;

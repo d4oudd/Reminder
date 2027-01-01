@@ -6,7 +6,7 @@ import { ForgotPassword } from "@/components/ForgotPassword";
 type Status = "checking" | "ready" | "invalid" | "request" | "done";
 // A full load on purpose: it clears the failed-link flag.
 // eslint-disable-next-line @next/next/no-location-assign-relative-destination
-const home = () => window.location.assign("/");
+const home = () => window.location.assign(`${process.env.NEXT_PUBLIC_BASE_PATH || ""}/`);
 
 export default function ResetPasswordPage() {
   const [status, setStatus] = useState<Status>("checking");
