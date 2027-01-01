@@ -9,7 +9,7 @@ import { ProfileScreen } from "@/components/ProfileScreen";
 import { Avatar } from "@/components/Avatar";
 import { defaultUsername, getProfiles, Profile, saveProfile } from "@/lib/profiles";
 import { DoseEvent, Med, daysLeft, doses } from "@/lib/domain";
-import { homeUrl } from "@/lib/site";
+import { AuthForm } from "@/components/AuthForm";
 
 
 export default function Page() {
@@ -65,17 +65,6 @@ export default function Page() {
   const done = (error: { message: string } | null, text: string) => { setMsg(error ? error.message : text); load(); };
   const open = (m: Med | "new") => { setEdit(m); setTimes(m === "new" ? ["08:00"] : m.times); };
 
-  async function auth(e: FormEvent<HTMLFormElement>) {
-    e.preventDefault();
-    const signup = (e.nativeEvent as SubmitEvent).submitter?.getAttribute("value") === "signup";
-    const f = new FormData(e.currentTarget);
-    const login = { email: String(f.get("email")), password: String(f.get("password")) };
-    const { error } = signup
-      ? await supabase.auth.signUp({ ...login, options: { emailRedirectTo: homeUrl() } })
-      : await supabase.auth.signInWithPassword(login);
-    setMsg(error ? error.message : signup ? "Check your email to confirm your account." : "");
-  }
-
   async function saveMed(e: FormEvent<HTMLFormElement>) {
     e.preventDefault();
     const f = new FormData(e.currentTarget);
@@ -93,16 +82,7 @@ export default function Page() {
   }
 
   if (!configured) return <p>Add your Supabase keys to .env.local (see README.md).</p>;
-  if (!session) return (
-    <form onSubmit={auth} className="mt-8 grid gap-4">
-      <h1 className="text-3xl font-bold">Reminder</h1>
-      <label>Email<input name="email" type="email" required /></label>
-      <label>Password<input name="password" type="password" required minLength={8} /></label>
-      <button className="primary" value="signin">Sign in</button>
-      <button value="signup">Create account</button>
-      <p role="status">{msg}</p>
-    </form>
-  );
+  if (!session) return <AuthForm />;
 
   const today = doses(meds, events, 0, grace);
   const past = Array.from({ length: 30 }, (_, i) => doses(meds, events, i, grace).reverse()).flat().filter((d) => ["Taken", "Skipped", "Unconfirmed"].includes(d.status));

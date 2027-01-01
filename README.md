@@ -11,7 +11,7 @@ A medication reminder for people and the family members who help them.
 ## Features
 | Feature | Web app | Offline demo |
 |---|---|---|
-| Email sign-up and sign-in | Yes, through Supabase | Imitated, accepts anything |
+| Sign-up, sign-in with email or username | Yes, through Supabase | Imitated, accepts anything |
 | Medications, several daily times, edit and delete | Yes | Yes |
 | Stock tracking, new box, low-stock warning | Yes | Yes |
 | Taken, Skip, Undo, Unconfirmed, history | Yes | Yes |
@@ -56,6 +56,7 @@ Never commit `.env.local`, and never use the service role key in a `NEXT_PUBLIC_
 
 ## Supabase setup
 1. Create a project and run the files in `supabase/migrations` in order (001 to 006) in the SQL editor. On a project that already has 001 to 005, run only 006.
+   Username sign-in also needs the `username-sign-in` Edge Function, deployed separately (its source is not in this repository). Registration needs the `username_available(p_username)` function, and a sign-up trigger that reads the `username` metadata. Neither is in these migrations, and re-running 006 replaces that trigger.
 2. Keep "Confirm email" on.
 
 ## Deploy to GitHub Pages
